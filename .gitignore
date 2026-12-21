@@ -1,0 +1,65 @@
+# 系统文件和日志
+.DS_Store
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# 本地配置，保留可提交的示例
+.env
+.env.*
+!.env.example
+!.env.sample
+*.local
+application-local.yml
+application-local.yaml
+application-local.properties
+# IAM 配置仍包含数据库密码和 JWT 密钥，迁出后可删除此规则
+/tracebook-backend/tracebook-iam/src/main/resources/application.yml
+
+# 前端和原型
+tracebook-prototype/
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Java 构建产物
+target/
+build/
+!**/src/main/**/target/
+!**/src/test/**/target/
+!**/src/main/**/build/
+!**/src/test/**/build/
+/tracebook-backend/**/HELP.md
+**/.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+**/.vscode/*
+!/tracebook-frontend/.vscode/extensions.json
+!/tracebook-frontend/.vscode/settings.json
+!/tracebook-prototype/.vscode/extensions.json
+!/tracebook-prototype/.vscode/settings.json
+.idea/
+*.iws
+*.iml
+*.ipr
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+**/nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
