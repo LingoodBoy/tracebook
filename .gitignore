@@ -18,10 +18,12 @@ application-local.yml
 application-local.yaml
 application-local.properties
 # IAM 配置仍包含数据库密码和 JWT 密钥，迁出后可删除此规则
-/tracebook-backend/tracebook-iam/src/main/resources/application.yml
+/backend/tracebook-iam/src/main/resources/application.yml
 
-# 前端和原型
-tracebook-prototype/
+# 仅忽略仓库根目录下的原型
+/prototype/
+
+# 前端依赖和构建产物
 node_modules/
 dist/
 dist-ssr/
@@ -34,15 +36,11 @@ build/
 !**/src/test/**/target/
 !**/src/main/**/build/
 !**/src/test/**/build/
-/tracebook-backend/**/HELP.md
+/backend/**/HELP.md
 **/.mvn/wrapper/maven-wrapper.jar
 
 # IDE
 **/.vscode/*
-!/tracebook-frontend/.vscode/extensions.json
-!/tracebook-frontend/.vscode/settings.json
-!/tracebook-prototype/.vscode/extensions.json
-!/tracebook-prototype/.vscode/settings.json
 .idea/
 *.iws
 *.iml
