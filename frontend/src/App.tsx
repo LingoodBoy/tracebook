@@ -1,10 +1,12 @@
+import { RouterProvider } from "react-router";
+import { router } from "./router";
+import { ConfigProvider } from "antd";
+import { theme } from "./common/styles/theme";
 
-function App() {
+export default function App() {
   return (
-    <>
-      <h1>你好！！</h1>
-    </>
+    <ConfigProvider theme={theme}>
+      <RouterProvider router={router} />
+    </ConfigProvider>
   );
 }
-
-export default App;

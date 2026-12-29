@@ -11,4 +11,9 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  server: {
+    proxy: {
+      "/api/iam": "http://127.0.0.1:8081",
+    },
+  },
 })

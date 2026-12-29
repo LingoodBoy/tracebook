@@ -1,0 +1,48 @@
+.page{
+    display: grid;
+    min-height: 100dvh;
+    place-content: center;
+    place-items: center;
+    gap: 10px;
+    background-image: url(./auth-pages.svg);
+    background-color: #fbfcff;
+    .brand{
+        display: flex;
+        align-items: center;
+        .logo{
+            height: 35px;
+            width: 35px;
+        }
+        .name{
+            font-size: 21px;
+            font-weight: 700;
+            margin-left: 10px;
+        }
+    }
+    .topic{
+        font-size: 28px;
+        font-weight: 600;
+        .strong{
+            color: #2456b5;
+        }
+    }
+    .panel{
+        width: 428px;
+        box-sizing: border-box;
+        container-type: inline-size;
+        padding: 20px 40px 40px;
+        margin-top: 10px;
+        border: 1px solid #e1e8f4;
+        box-shadow: 0 0 2px rgba(0, 0, 0, 0.1);
+        background-color: #fff;
+        border-radius: 20px;
+        .tabHeader{
+            .tabItem{
+                width: 50cqw;
+                justify-content: center;
+                font-weight: 600;
+                font-size: 16px;
+            }
+        }
+    }
+}
