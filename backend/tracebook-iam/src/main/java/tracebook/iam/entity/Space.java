@@ -20,7 +20,7 @@ public class Space {
 
     private String name;
     private String kind;
-    private Long createdBy;
+    private Long ownerId;
 
     @TableField(fill = FieldFill.INSERT, updateStrategy = FieldStrategy.NEVER)
     private LocalDateTime createdAt;
