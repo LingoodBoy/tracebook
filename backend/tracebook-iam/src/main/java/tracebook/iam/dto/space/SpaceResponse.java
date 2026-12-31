@@ -15,12 +15,16 @@ public record SpaceResponse(
     SpaceRole role,
     Boolean canManage,
     Boolean isOwner,
+    Integer memberCount,
+    Integer adminCount,
     LocalDateTime createdAt
 ) {
     public static SpaceResponse of(
         Space space,
         SpaceRole role,
         Boolean canMange,
+        Integer memberCount,
+        Integer adminCount,
         Boolean isOwner
     ) {
         return new SpaceResponse(
@@ -30,6 +34,24 @@ public record SpaceResponse(
             role,
             canMange,
             isOwner,
+            memberCount,
+            adminCount,
+            space.getCreatedAt()
+        );
+    }
+
+    public static SpaceResponse created(
+        Space space
+    ) {
+        return new SpaceResponse(
+            space.getId(),
+            space.getName(),
+            space.getKind(),
+            SpaceRole.ADMIN,
+            true,
+            true,
+            1,
+            1,
             space.getCreatedAt()
         );
     }

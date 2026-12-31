@@ -53,7 +53,7 @@ flowchart TB
 
 ### 2.2 创建空间与管理团队成员
 
-1. 用户填写空间名称，创建成功后成为该空间的所有者。个人空间仅限本人访问和管理。团队空间的所有者自动拥有管理员权限。
+1. 用户选择创建个人空间或团队空间，填写空间名称，创建成功后成为该空间的所有者。个人空间仅限本人访问和管理。团队空间的所有者自动拥有管理员权限。
 2. 管理员在团队空间中输入已注册用户的账号，将其添加为普通成员。新成员可进入该空间查看已发布的经验或提交新经验。
 3. 成员列表在当前所有者姓名旁显示“所有者”标签。管理员可以调整其他成员的角色或将其移出空间。任何人都不能降级或移除当前所有者，包括所有者本人。
 4. 角色变更立即生效。成员被移除后，本人及其创建的 API Key 都失去对该空间的访问权限。
@@ -172,6 +172,7 @@ Key 格式为 `tb_<ID>_<随机串>`。例如 `tb_2001_…` 中的 `2001` 是 Key
 - ID 为正整数。字段表中标为 `Long` 的 ID 使用 JSON 数字，标为 `String` 的 ID 使用十进制字符串。
 - `DateTime` 使用带时区的 ISO 8601 格式。选填参数可以省略，只有明确标注可空的参数才接受 `null`。
 - 响应包含 `code`、`message` 和 `data`。各接口的返回表列出 `data` 中的字段，`records[].id` 表示分页列表中每条记录的 ID。
+- 请求成功时，HTTP 状态码和响应体中的 `code` 统一为 `200`。没有业务数据时，`data` 为 `null`。
 - 异常响应中，`code` 与 HTTP 状态码一致，`message` 说明失败原因，`data` 为 `null`。
 
 ### 4.2 注册与登录
@@ -190,7 +191,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 | `name` | `String` | 是 | 显示姓名，1～50 个字符 |
 | `password` | `String` | 是 | 至少 6 个字符 |
 
-**返回**　`201`　`TokenResponse`
+**返回**　`200`　`TokenResponse`
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -240,13 +241,13 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 | `updatedAt` | `DateTime` | 账号最近修改时间 |
 | `defaultSpaceId` | `Long` | 默认个人空间 ID |
 
-### 4.3 空间与团队
+### 4.3 空间查询与创建
 
 #### A04 查询空间
 
 `GET /api/iam/spaces`
 
-按空间类型和权限筛选当前用户可访问的空间，再分页返回结果，两个条件可同时使用。
+默认返回本人的个人空间和已加入的团队空间。传入 `kind=TEAM` 可单独查询已加入的团队。可同时按类型和权限筛选，结果按创建时间倒序分页，创建时间相同时按空间 ID 倒序排列。
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
@@ -260,87 +261,48 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `records` | `SpaceResponse[]` | 本页空间 |
-| `total` | `Long` | 符合筛选条件的记录总数 |
-| `records[].id` | `String` | 空间 ID，团队空间的 ID 也是团队 ID |
+| `total` | `Long` | 符合筛选条件的空间总数 |
+| `records[].id` | `Long` | 空间 ID，团队空间的 ID 也是团队 ID |
 | `records[].name` | `String` | 空间名称 |
 | `records[].kind` | `String` | `PERSONAL` 个人空间，`TEAM` 团队空间 |
-| `records[].role` | `String` | 当前用户的角色，`ADMIN` 管理员或 `MEMBER` 普通成员 |
-| `records[].canManage` | `Boolean` | 当前用户是否有管理权 |
+| `records[].role` | `String` | 个人空间固定为 `ADMIN`，团队空间按当前成员角色返回 `ADMIN` 或 `MEMBER` |
+| `records[].canManage` | `Boolean` | 本人的个人空间和本人担任管理员的团队空间返回 `true` |
 | `records[].isOwner` | `Boolean` | 当前用户是否为该空间的所有者 |
+| `records[].memberCount` | `Integer` | 成员总数，含管理员。个人空间固定为 1 |
+| `records[].adminCount` | `Integer` | 管理员总数。个人空间固定为 1 |
 | `records[].createdAt` | `DateTime` | 空间创建时间 |
 
-#### A05 创建个人空间
+仅当 `kind = TEAM` 且 `isOwner = true` 时，页面显示转让所有权、导入和导出入口。
+
+#### A05 创建空间
 
 `POST /api/iam/spaces`
 
-确认当前用户没有同名个人空间后，为其创建个人空间。
+当前用户指定空间类型和名称，创建成功后成为空间所有者。
+
+- **个人空间**　确认本人没有同名个人空间后创建空间。仅本人可访问和管理，无需写入团队成员记录。
+- **团队空间**　在同一事务中创建空间并为当前用户写入一条 `ADMIN` 成员记录，使其成为首名管理员。
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `name` | `String` | 是 | 个人空间名称，1～100 个字符 |
+| `kind` | `String` | 是 | `PERSONAL` 个人空间，`TEAM` 团队空间 |
+| `name` | `String` | 是 | 空间名称，1～100 个字符 |
 
-**返回**　`201`　`SpaceResponse`
+**返回**　`200`　`SpaceResponse`
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `id` | `String` | 个人空间 ID |
+| `id` | `Long` | 空间 ID |
 | `name` | `String` | 空间名称 |
-| `kind` | `String` | 固定为 `PERSONAL` |
+| `kind` | `String` | 本次创建的空间类型，`PERSONAL` 或 `TEAM` |
 | `role` | `String` | 固定为 `ADMIN` |
 | `canManage` | `Boolean` | 固定为 `true` |
 | `isOwner` | `Boolean` | 固定为 `true` |
+| `memberCount` | `Integer` | 创建时为 1 |
+| `adminCount` | `Integer` | 创建时为 1 |
 | `createdAt` | `DateTime` | 空间创建时间 |
 
 **异常**　`409` 本人已有同名个人空间。
-
-#### A06 查询已加入的团队
-
-`GET /api/iam/teams`
-
-分页返回本人已加入的团队，列出本人角色、是否为所有者、团队成员总数和管理员人数。
-
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| --- | --- | --- | --- | --- |
-| `page` | `Integer` | 否 | 1 | 页码，最小为 1 |
-| `size` | `Integer` | 否 | 10 | 每页数量，范围 1～100 |
-
-**返回**　`200`　`PageResponse<TeamResponse>`
-
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `records` | `TeamResponse[]` | 本页团队 |
-| `total` | `Long` | 符合筛选条件的记录总数 |
-| `records[].id` | `String` | 团队空间 ID |
-| `records[].name` | `String` | 团队名称 |
-| `records[].kind` | `String` | 固定为 `TEAM` |
-| `records[].role` | `String` | 当前用户的角色，`ADMIN` 管理员或 `MEMBER` 普通成员 |
-| `records[].canManage` | `Boolean` | 当前用户是否有管理权 |
-| `records[].isOwner` | `Boolean` | 当前用户是否为该团队空间的所有者。为 `true` 时显示转让所有权、导入和导出入口 |
-| `records[].createdAt` | `DateTime` | 空间创建时间 |
-| `records[].memberCount` | `Integer` | 团队成员总数，含管理员 |
-| `records[].adminCount` | `Integer` | 团队管理员总数 |
-
-#### A07 创建团队
-
-`POST /api/iam/teams`
-
-在同一事务中创建团队空间，将当前用户设为所有者，并写入其 `ADMIN` 成员记录。
-
-| 参数 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `name` | `String` | 是 | 团队名称，1～100 个字符 |
-
-**返回**　`201`　`SpaceResponse`
-
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `id` | `String` | 团队空间 ID |
-| `name` | `String` | 团队名称 |
-| `kind` | `String` | 固定为 `TEAM` |
-| `role` | `String` | 固定为 `ADMIN` |
-| `canManage` | `Boolean` | 固定为 `true` |
-| `isOwner` | `Boolean` | 固定为 `true` |
-| `createdAt` | `DateTime` | 空间创建时间 |
 
 ### 4.4 团队成员与所有权
 
@@ -348,7 +310,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 
 成员变更和所有权转让在事务中先锁定同一条团队空间记录，再读取最新的所有者和成员信息，核验操作者权限及目标成员资格。调整角色或移除成员时，若目标用户 ID 等于 `iam_space.owner_id`，则拒绝操作。这样可以避免转让期间接收人同时被移除或降级。
 
-#### A08 查询团队成员
+#### A06 查询团队成员
 
 `GET /api/iam/teams/{spaceId}/members`
 
@@ -373,7 +335,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 | `records[].isOwner` | `Boolean` | 该成员的用户 ID 是否等于空间的 `owner_id`。为 `true` 时显示“所有者”标签，隐藏调整角色和移除操作 |
 | `records[].joinedAt` | `DateTime` | 加入团队的时间，调整角色不会改变该时间 |
 
-#### A09 添加成员
+#### A07 添加成员
 
 `POST /api/iam/teams/{spaceId}/members`
 
@@ -384,7 +346,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 | `spaceId` | `String` | 是 | 路径中的团队空间 ID |
 | `account` | `String` | 是 | 已注册用户的登录账号，3～30 位英文字母 |
 
-**返回**　`201`　`MemberResponse`
+**返回**　`200`　`MemberResponse`
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -397,7 +359,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 
 **异常**　`404` 账号未注册。`409` 用户已在团队中。
 
-#### A10 调整成员角色
+#### A08 调整成员角色
 
 `PATCH /api/iam/teams/{spaceId}/members/{userId}`
 
@@ -406,7 +368,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `spaceId` | `String` | 是 | 路径中的团队空间 ID |
-| `userId` | `String` | 是 | 目标成员的用户 ID，取自 A08 的 `records[].userId` |
+| `userId` | `String` | 是 | 目标成员的用户 ID，取自 A06 的 `records[].userId` |
 | `role` | `String` | 是 | 新角色，`ADMIN` 管理员或 `MEMBER` 普通成员 |
 
 **返回**　`200`　`MemberResponse`
@@ -422,7 +384,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 
 **异常**　`404` 成员不存在。`409` 不能更改当前所有者的角色。
 
-#### A11 移除成员
+#### A09 移除成员
 
 `DELETE /api/iam/teams/{spaceId}/members/{userId}`
 
@@ -431,13 +393,13 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `spaceId` | `String` | 是 | 路径中的团队空间 ID |
-| `userId` | `String` | 是 | 目标成员的用户 ID，取自 A08 的 `records[].userId` |
+| `userId` | `String` | 是 | 目标成员的用户 ID，取自 A06 的 `records[].userId` |
 
-**返回**　`204 No Content`，无响应体。
+**返回**　`200`，`data` 为 `null`。
 
 **异常**　`404` 成员不存在。`409` 不能移除当前所有者。
 
-#### A16 转让团队空间所有权
+#### A10 转让团队空间所有权
 
 `POST /api/iam/teams/{spaceId}/transfer-ownership`
 
@@ -446,9 +408,9 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
 | `spaceId` | `String` | 是 | 路径中的团队空间 ID |
-| `newOwnerId` | `String` | 是 | 接收人的用户 ID，取自 A08 的 `records[].userId` |
+| `newOwnerId` | `String` | 是 | 接收人的用户 ID，取自 A06 的 `records[].userId` |
 
-**返回**　`204 No Content`，无响应体。页面刷新团队列表和成员列表，更新操作入口、所有者标签及管理员人数。
+**返回**　`200`，`data` 为 `null`。页面刷新团队列表和成员列表，更新操作入口、所有者标签及管理员人数。
 
 **异常**　`400` 接收人为本人。`403` 操作者不是当前所有者。`404` 团队空间不存在或接收人不在团队中。
 
@@ -456,7 +418,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 
 用户只能管理自己创建的 Key。创建和复制 Key 的响应均设置 `Cache-Control: no-store`。
 
-#### A12 查询 API Key
+#### A11 查询 API Key
 
 `GET /api/iam/api-keys`
 
@@ -484,7 +446,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 
 `status` 只表示是否过期。未过期但 `effectiveSpaceCount` 为 0 时，页面显示“无可访问空间”。
 
-#### A13 创建 API Key
+#### A12 创建 API Key
 
 `POST /api/iam/api-keys`
 
@@ -498,7 +460,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 
 同一个 Key 可提交和检索，共用授权范围和有效期。全部授权（`ALL`）包含以后新增的可访问空间。传入非空数组时，只授权指定空间（`SELECTED`）。服务端对 ID 去重，任何一个空间无权访问都会导致创建失败。
 
-**返回**　`201`　`CreateApiKeyResponse`
+**返回**　`200`　`CreateApiKeyResponse`
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -514,7 +476,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 
 **异常**　`400` 授权范围 `scope` 不能为 `null`。`400` 到期时间必须晚于当前时间。`403` 指定了无权访问的空间。
 
-#### A14 删除 API Key
+#### A13 删除 API Key
 
 `DELETE /api/iam/api-keys/{keyId}`
 
@@ -522,13 +484,13 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `keyId` | `String` | 是 | 路径中的 Key ID，取自 A12 的 `id` |
+| `keyId` | `String` | 是 | 路径中的 Key ID，取自 A11 的 `id` |
 
-**返回**　`204 No Content`，无响应体。
+**返回**　`200`，`data` 为 `null`。
 
 **异常**　`404` Key 不存在或不属于本人。
 
-#### A15 复制 API Key
+#### A14 复制 API Key
 
 `POST /api/iam/api-keys/{keyId}/reveal`
 
@@ -536,7 +498,7 @@ JWT 默认有效期 300 小时，使用 HS256 签名，签名密钥配置在spri
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `keyId` | `String` | 是 | 路径中的 Key ID，取自 A12 的 `id` |
+| `keyId` | `String` | 是 | 路径中的 Key ID，取自 A11 的 `id` |
 
 本人仍可复制已过期的 Key。
 
