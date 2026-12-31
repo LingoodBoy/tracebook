@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="tracebook.iam.mapper.">
+
+    <select id="selectSpaces" resultType="tracebook.iam.dto.space.SpaceResponse">
+        SELECT
+            s.id, 
+            s.name, 
+            s.kind,
+            CASE
+                WHEN s.kind = 'PERSONAL' THEN 'ADMIN'
+                ELSE m.role
+            END AS role,
+            (s.kind = 'PERSONAL' OR m.role = 'ADMIN') AS canManage,
+            (s.owner_id = #{userId}) AS isOwner,
+            s.created_at
+        FROM iam_space s
+        LEFT JOIN iam_team_member m
+            ON s.id = m.space_id
+        WHERE (
+            (s.kind = 'PERSONAL' AND s.owner_id = #{userId})
+            OR
+            (s.kind = 'TEAM' AND m.user_id = #{userId})
+        )
+
+        <if test="getSpacesRequest.kind != null">
+            AND s.kind = #{getSpacesRequest.kind}
+        </if>
+
+        <if test="getSpacesRequest.access.name() == 'MANAGE'">
+           and (s.kind = 'PERSONAL' OR m.role = 'ADMIN')
+        </if>
+    
+        ORDER BY s.created_at DESC, s.id DESC
+
+    </select>
+
+</mapper>

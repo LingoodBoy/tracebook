@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import tracebook.iam.enums.SpaceKind;
 
 @Data
 @AllArgsConstructor
@@ -19,7 +20,7 @@ public class Space {
     private Long id;
 
     private String name;
-    private String kind;
+    private SpaceKind kind;
     private Long ownerId;
 
     @TableField(fill = FieldFill.INSERT, updateStrategy = FieldStrategy.NEVER)

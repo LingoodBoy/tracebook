@@ -9,8 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tracebook.iam.dto.user.CreateUserRequest;
 import tracebook.iam.dto.user.LoginRequest;
-import tracebook.iam.entity.Space;
 import tracebook.iam.entity.User;
+import tracebook.iam.enums.SpaceKind;
 import tracebook.iam.exception.BusinessException;
 import tracebook.iam.mapper.UserMapper;
 
@@ -37,7 +37,11 @@ public class UserService {
         //         "存在重复用户"
         //     );
         // }
-        spaceService.createSpace(user.getId(), "默认空间", "PERSONAL");
+        spaceService.createSpace(
+            user.getId(),
+            "个人默认空间",
+            SpaceKind.PERSONAL
+        );
         return tokenService.generateToken(user.getId());
     }
 
